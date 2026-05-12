@@ -6,7 +6,6 @@ using GraphQLAPI.DataAccess.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// DB
 builder.Services.AddDbContext<TransportDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -14,7 +13,6 @@ builder.Services.AddDbContext<TransportDbContext>(options =>
 //options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 
-// GraphQL / API
 builder.Services.AddScoped<ClientRepository>();
 builder.Services.AddScoped<DriverRepository>();
 builder.Services.AddScoped<VehicleRepository>();
