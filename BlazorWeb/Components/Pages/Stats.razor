@@ -1,0 +1,132 @@
+@page "/stats"
+
+<PageTitle>Статистика</PageTitle>
+
+<h3>Общий расход горючего и пробег</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">Период</div>
+    <div class="card-body d-flex flex-wrap gap-3 align-items-end">
+        <div>
+            <label class="form-label">С</label>
+            <input type="date" class="form-control" @bind="from" />
+        </div>
+        <div>
+            <label class="form-label">По</label>
+            <input type="date" class="form-control" @bind="to" />
+        </div>
+        <button class="btn btn-primary" @onclick="LoadStats">Рассчитать</button>
+    </div>
+</div>
+
+@if (totalStats != null)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card border-primary">
+                <div class="card-body">
+                    <h5 class="card-title">Общий пробег</h5>
+                    <p class="display-6 mb-0">@Math.Round(totalStats.TotalMileage, 2) км</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-success">
+                <div class="card-body">
+                    <h5 class="card-title">Общий расход горючего</h5>
+                    <p class="display-6 mb-0">@Math.Round(totalStats.TotalFuel, 2) л</p>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (vehicleRows.Count > 0)
+{
+    <h5>Расход горючего и пробег по каждому автомобилю</h5>
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>Автомобиль</th>
+                    <th>Номер</th>
+                    <th>Пробег (км)</th>
+                    <th>Расход горючего (л)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in vehicleRows)
+                {
+                    <tr>
+                        <td>@row.Model</td>
+                        <td>@row.Number</td>
+                        <td>@Math.Round(row.Mileage, 2)</td>
+                        <td>@Math.Round(row.Fuel, 2)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private DateTime from = DateTime.Today.AddYears(-2);
+    private DateTime to = DateTime.Today.AddDays(1);
+    private FuelMileageStats? totalStats;
+    private List<VehicleStatRow> vehicleRows = new();
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadStats();
+    }
+
+    private async Task LoadStats()
+    {
+        errorMessage = null;
+        try
+        {
+            var vars = new
+            {
+                from = DateTime.SpecifyKind(from.Date, DateTimeKind.Utc),
+                to = DateTime.SpecifyKind(to.Date, DateTimeKind.Utc)
+            };
+
+            totalStats = await Query.ExceuteQueryAsyn<FuelMileageStats>(
+                "totalStats",
+                "query($from: DateTime!, $to: DateTime!) { totalStats(from: $from, to: $to) { totalFuel totalMileage } }",
+                vars);
+
+            var vehicles = await Query.ExceuteQueryReturnListAsyn<Vehicle>(
+                "allVehiclesWithDates",
+                "query { allVehiclesWithDates { vehicleId model number } }");
+
+            var rows = new List<VehicleStatRow>();
+            foreach (var v in vehicles)
+            {
+                var vVars = new { vehicleId = v.VehicleId, vars.from, vars.to };
+                var mileage = await Query.ExceuteQueryAsyn<double>(
+                    "totalMileage",
+                    "query($vehicleId: Int!, $from: DateTime!, $to: DateTime!) { totalMileage(vehicleId: $vehicleId, from: $from, to: $to) }",
+                    vVars);
+                var fuel = await Query.ExceuteQueryAsyn<double>(
+                    "fuelConsumption",
+                    "query($vehicleId: Int!, $from: DateTime!, $to: DateTime!) { fuelConsumption(vehicleId: $vehicleId, from: $from, to: $to) }",
+                    vVars);
+                rows.Add(new VehicleStatRow(v.Model, v.Number, mileage, fuel));
+            }
+            vehicleRows = rows;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка загрузки статистики: {ex.Message}";
+        }
+    }
+
+    private record VehicleStatRow(string Model, string Number, double Mileage, double Fuel);
+}

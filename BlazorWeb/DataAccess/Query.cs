@@ -1,74 +1,68 @@
 ﻿using GraphQL;
 using GraphQL.Client.Http;
 using GraphQL.Client.Serializer.Newtonsoft;
-using ModernHttpClient;
-using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace GraphQLClient.DataAccess
 {
     public class Query
     {
-        private static GraphQLHttpClient graphQLHttpClient;
+        private static readonly GraphQLHttpClient graphQLHttpClient;
+
         static Query()
         {
-            var uri = new Uri("http://localhost:5200/graphql/");
+            var uri = new Uri("http://localhost:5135/graphql");
             var graphQLOptions = new GraphQLHttpClientOptions
             {
-                EndPoint = uri,
-                HttpMessageHandler = new NativeMessageHandler(),
+                EndPoint = uri
             };
-            graphQLHttpClient = new GraphQLHttpClient(graphQLOptions,
-                new NewtonsoftJsonSerializer());
+            graphQLHttpClient = new GraphQLHttpClient(graphQLOptions, new NewtonsoftJsonSerializer());
         }
-        public static async Task<List<T>> ExceuteQueryReturnListAsyn<T>(string graphQLQueryType, string completeQueryString)
+
+        public static async Task<List<T>> ExceuteQueryReturnListAsyn<T>(string graphQLQueryType, string completeQueryString, object? variables = null)
         {
-            try
+            var request = new GraphQLRequest
             {
-                var request = new GraphQLRequest
-                {
-                    Query = completeQueryString
-                };
+                Query = completeQueryString,
+                Variables = variables
+            };
 
-                var response = await graphQLHttpClient.SendQueryAsync<object>(request);
-
-                var stringResult = response.Data.ToString();
-                stringResult = stringResult!.Replace($"\"{graphQLQueryType}\":", string.Empty);
-                stringResult = stringResult.Remove(0, 1);
-                stringResult = stringResult.Remove(stringResult.Length - 1, 1);
-
-                var result = JsonConvert.DeserializeObject<List<T>>(stringResult);
-
-                return result!;
-            }
-            catch (Exception ex)
+            var response = await graphQLHttpClient.SendQueryAsync<JObject>(request);
+            if (response.Errors != null && response.Errors.Length > 0)
             {
-                throw;
+                throw new InvalidOperationException(string.Join("; ", response.Errors.Select(e => e.Message)));
             }
+
+            var token = response.Data?[graphQLQueryType];
+            if (token == null || token.Type == JTokenType.Null)
+            {
+                return new List<T>();
+            }
+
+            return token.ToObject<List<T>>() ?? new List<T>();
         }
-        public static async Task<T> ExceuteQueryAsyn<T>(string graphQLQueryType, string completeQueryString)
+
+        public static async Task<T?> ExceuteQueryAsyn<T>(string graphQLQueryType, string completeQueryString, object? variables = null)
         {
-            try
+            var request = new GraphQLRequest
             {
-                var request = new GraphQLRequest
-                {
-                    Query = completeQueryString
-                };
+                Query = completeQueryString,
+                Variables = variables
+            };
 
-                var response = await graphQLHttpClient.SendQueryAsync<object>(request);
-
-                var stringResult = response.Data.ToString();
-                stringResult = stringResult!.Replace($"\"{graphQLQueryType}\":", string.Empty);
-                stringResult = stringResult.Remove(0, 1);
-                stringResult = stringResult.Remove(stringResult.Length - 1, 1);
-
-                var result = JsonConvert.DeserializeObject<T>(stringResult);
-
-                return result!;
-            }
-            catch (Exception ex)
+            var response = await graphQLHttpClient.SendQueryAsync<JObject>(request);
+            if (response.Errors != null && response.Errors.Length > 0)
             {
-                throw;
+                throw new InvalidOperationException(string.Join("; ", response.Errors.Select(e => e.Message)));
             }
+
+            var token = response.Data?[graphQLQueryType];
+            if (token == null || token.Type == JTokenType.Null)
+            {
+                return default;
+            }
+
+            return token.ToObject<T>();
         }
     }
 }

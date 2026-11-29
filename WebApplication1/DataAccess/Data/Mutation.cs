@@ -17,18 +17,21 @@ namespace Transport.DataAccess.Data
             return created;
         }
 
-        public async Task<Driver> EditDriver(
+        public async Task<Driver?> EditDriver(
             [Service] DriverRepository repo, 
             [Service] ITopicEventSender sender,
             int driverId, string fullName, string licenseNumber, DateTime hireDate, int experience)
         {
             var driver = new Driver { DriverId = driverId, FullName = fullName, LicenseNumber = licenseNumber, HireDate = hireDate, Experience = experience };
             var updated = await repo.Edit(driver);
-            await sender.SendAsync("DriverCreated", updated); 
+            if (updated != null)
+            {
+                await sender.SendAsync("DriverCreated", updated);
+            }
             return updated;
         }
 
-        public async Task<Driver> DeleteDriver(
+        public async Task<Driver?> DeleteDriver(
             [Service] DriverRepository repo, 
             [Service] ITopicEventSender sender, int id)
         {
@@ -46,7 +49,7 @@ namespace Transport.DataAccess.Data
             return created;
         }
 
-        public async Task<Vehicle> EditVehicle(
+        public async Task<Vehicle?> EditVehicle(
             [Service] VehicleRepository repo, 
             [Service] ITopicEventSender sender,
             int vehicleId, string model, string number, int year, double fuel100Km)
@@ -55,7 +58,7 @@ namespace Transport.DataAccess.Data
             return await repo.Edit(vehicle);
         }
 
-        public async Task<Vehicle> DeleteVehicle(
+        public async Task<Vehicle?> DeleteVehicle(
             [Service] VehicleRepository repo, int id)
         {
             return await repo.Delete(id);
@@ -72,7 +75,7 @@ namespace Transport.DataAccess.Data
             return created;
         }
 
-        public async Task<Client> EditClient(
+        public async Task<Client?> EditClient(
             [Service] ClientRepository repo, 
             [Service] ITopicEventSender sender,
             int clientId, string name, string? phone, string? email)
@@ -81,7 +84,7 @@ namespace Transport.DataAccess.Data
             return await repo.Edit(client);
         }
 
-        public async Task<Client> DeleteClient(
+        public async Task<Client?> DeleteClient(
             [Service] ClientRepository repo, int id)
         {
             return await repo.Delete(id);
@@ -107,7 +110,7 @@ namespace Transport.DataAccess.Data
             return created;
         }
 
-        public async Task<Waylist> EditWaylist(
+        public async Task<Waylist?> EditWaylist(
             [Service] WaylistRepository repo, 
             [Service] ITopicEventSender sender,
             int waylistId, DateTime date, int driverId, int vehicleId, int clientId, double startMileage, double endMileage, double fuelUsed)
@@ -126,7 +129,7 @@ namespace Transport.DataAccess.Data
             return await repo.Edit(waylist);
         }
 
-        public async Task<Waylist> DeleteWaylist(
+        public async Task<Waylist?> DeleteWaylist(
             [Service] WaylistRepository repo, int id)
         {
             return await repo.Delete(id);
@@ -141,7 +144,7 @@ namespace Transport.DataAccess.Data
             return await repo.Create(log);
         }
 
-        public async Task<WorkLog> EditWorkLog(
+        public async Task<WorkLog?> EditWorkLog(
             [Service] WorkLogRepository repo, 
             [Service] ITopicEventSender sender,
             int workLogId, int driverId, DateTime workDate, double hoursWorked)
@@ -150,7 +153,7 @@ namespace Transport.DataAccess.Data
             return await repo.Edit(log);
         }
 
-        public async Task<WorkLog> DeleteWorkLog(
+        public async Task<WorkLog?> DeleteWorkLog(
             [Service] WorkLogRepository repo, int id)
         {
             return await repo.Delete(id);

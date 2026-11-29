@@ -1,41 +1,43 @@
 ﻿using Transport.DataAccess.Entity;
+using HotChocolate;
 using HotChocolate.Execution;
 using HotChocolate.Subscriptions;
+using HotChocolate.Types;
 
 namespace Transport.DataAccess.Data
 {
     public class Subscription
     {
-        [SubscribeAndResolve]
-        public async ValueTask<ISourceStream<Waylist>> OnWaylistCreated(
+        public ValueTask<ISourceStream<Waylist>> SubscribeToWaylistCreated(
             [Service] ITopicEventReceiver eventReceiver,
-            CancellationToken cancellationToken)
-        {
-            return await eventReceiver.SubscribeAsync<Waylist>("WaylistCreated", cancellationToken);
-        }
+            CancellationToken cancellationToken) =>
+            eventReceiver.SubscribeAsync<Waylist>("WaylistCreated", cancellationToken);
 
-        [SubscribeAndResolve]
-        public async ValueTask<ISourceStream<Driver>> OnDriverCreated(
-            [Service] ITopicEventReceiver eventReceiver,
-            CancellationToken cancellationToken)
-        {
-            return await eventReceiver.SubscribeAsync<Driver>("DriverCreated", cancellationToken);
-        }
+        [Subscribe(With = nameof(SubscribeToWaylistCreated))]
+        public Waylist OnWaylistCreated([EventMessage] Waylist waylist) => waylist;
 
-        [SubscribeAndResolve]
-        public async ValueTask<ISourceStream<Vehicle>> OnVehicleCreated(
+        public ValueTask<ISourceStream<Driver>> SubscribeToDriverCreated(
             [Service] ITopicEventReceiver eventReceiver,
-            CancellationToken cancellationToken)
-        {
-            return await eventReceiver.SubscribeAsync<Vehicle>("VehicleCreated", cancellationToken);
-        }
+            CancellationToken cancellationToken) =>
+            eventReceiver.SubscribeAsync<Driver>("DriverCreated", cancellationToken);
 
-        [SubscribeAndResolve]
-        public async ValueTask<ISourceStream<Client>> OnClientCreated(
+        [Subscribe(With = nameof(SubscribeToDriverCreated))]
+        public Driver OnDriverCreated([EventMessage] Driver driver) => driver;
+
+        public ValueTask<ISourceStream<Vehicle>> SubscribeToVehicleCreated(
             [Service] ITopicEventReceiver eventReceiver,
-            CancellationToken cancellationToken)
-        {
-            return await eventReceiver.SubscribeAsync<Client>("ClientCreated", cancellationToken);
-        }
+            CancellationToken cancellationToken) =>
+            eventReceiver.SubscribeAsync<Vehicle>("VehicleCreated", cancellationToken);
+
+        [Subscribe(With = nameof(SubscribeToVehicleCreated))]
+        public Vehicle OnVehicleCreated([EventMessage] Vehicle vehicle) => vehicle;
+
+        public ValueTask<ISourceStream<Client>> SubscribeToClientCreated(
+            [Service] ITopicEventReceiver eventReceiver,
+            CancellationToken cancellationToken) =>
+            eventReceiver.SubscribeAsync<Client>("ClientCreated", cancellationToken);
+
+        [Subscribe(With = nameof(SubscribeToClientCreated))]
+        public Client OnClientCreated([EventMessage] Client client) => client;
     }
 }
