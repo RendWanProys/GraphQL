@@ -1,0 +1,309 @@
+@page "/queries"
+
+<PageTitle>Запросы к БД</PageTitle>
+
+<h3>Аналитические запросы к БД</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">1. Водители со стажем не менее указанного</div>
+            <div class="card-body">
+                <div class="d-flex gap-2 align-items-end mb-3">
+                    <div>
+                        <label class="form-label">Мин. стаж (лет)</label>
+                        <input type="number" class="form-control" @bind="minExperience" />
+                    </div>
+                    <button class="btn btn-primary" @onclick="LoadExperiencedDrivers">Выполнить</button>
+                </div>
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr>
+                            <th>ФИО</th>
+                            <th>Удостоверение</th>
+                            <th>Стаж</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in experiencedDrivers)
+                        {
+                            <tr>
+                                <td>@d.FullName</td>
+                                <td>@d.LicenseNumber</td>
+                                <td>@d.Experience</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">2. Автомобили не старше указанного года</div>
+            <div class="card-body">
+                <div class="d-flex gap-2 align-items-end mb-3">
+                    <div>
+                        <label class="form-label">Мин. год выпуска</label>
+                        <input type="number" class="form-control" @bind="minYear" />
+                    </div>
+                    <button class="btn btn-primary" @onclick="LoadVehiclesFromYear">Выполнить</button>
+                </div>
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Модель</th>
+                            <th>Номер</th>
+                            <th>Год</th>
+                            <th>Расход (л/100км)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var v in vehiclesFromYear)
+                        {
+                            <tr>
+                                <td>@v.Model</td>
+                                <td>@v.Number</td>
+                                <td>@v.Year</td>
+                                <td>@v.Fuel100Km</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">3. Путевые листы по выбранному клиенту</div>
+            <div class="card-body">
+                <div class="d-flex gap-2 align-items-end mb-3">
+                    <div>
+                        <label class="form-label">Клиент</label>
+                        <select class="form-select" @bind="selectedClientId">
+                            @foreach (var c in clients)
+                            {
+                                <option value="@c.ClientId">@c.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" @onclick="LoadWaylistsByClient">Выполнить</button>
+                </div>
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Дата</th>
+                            <th>Водитель</th>
+                            <th>Автомобиль</th>
+                            <th>Пробег (км)</th>
+                            <th>Топливо (л)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var w in clientWaylists)
+                        {
+                            <tr>
+                                <td>@w.WaylistId</td>
+                                <td>@w.Date.ToString("dd.MM.yyyy")</td>
+                                <td>@(w.Driver?.FullName ?? $"#{w.DriverId}")</td>
+                                <td>@(w.Vehicle != null ? $"{w.Vehicle.Model} ({w.Vehicle.Number})" : $"#{w.VehicleId}")</td>
+                                <td>@(Math.Round(w.EndMileage - w.StartMileage, 2))</td>
+                                <td>@w.FuelUsed</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">4. Рейтинг водителей по суммарному пробегу</div>
+            <div class="card-body">
+                <button class="btn btn-outline-primary btn-sm mb-3" @onclick="LoadTopDrivers">Обновить</button>
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Водитель</th>
+                            <th>Рейсов</th>
+                            <th>Пробег (км)</th>
+                            <th>Топливо (л)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in topDrivers)
+                        {
+                            <tr>
+                                <td>@d.FullName</td>
+                                <td>@d.TripsCount</td>
+                                <td>@Math.Round(d.TotalMileage, 2)</td>
+                                <td>@Math.Round(d.TotalFuel, 2)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">5. Сводка перевозок по клиентам</div>
+            <div class="card-body">
+                <button class="btn btn-outline-primary btn-sm mb-3" @onclick="LoadClientStats">Обновить</button>
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Клиент</th>
+                            <th>Рейсов</th>
+                            <th>Пробег (км)</th>
+                            <th>Топливо (л)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in clientStats)
+                        {
+                            <tr>
+                                <td>@c.Name</td>
+                                <td>@c.TripsCount</td>
+                                <td>@Math.Round(c.TotalMileage, 2)</td>
+                                <td>@Math.Round(c.TotalFuel, 2)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private int minExperience = 10;
+    private int minYear = 2020;
+    private int selectedClientId;
+
+    private List<Client> clients = new();
+    private List<Driver> experiencedDrivers = new();
+    private List<Vehicle> vehiclesFromYear = new();
+    private List<Waylist> clientWaylists = new();
+    private List<DriverMileageStat> topDrivers = new();
+    private List<ClientSummaryStat> clientStats = new();
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            clients = await Query.ExceuteQueryReturnListAsyn<Client>(
+                "allClients",
+                "query { allClients { clientId name } }");
+            if (clients.Count > 0)
+            {
+                selectedClientId = clients[0].ClientId;
+            }
+
+            await LoadExperiencedDrivers();
+            await LoadVehiclesFromYear();
+            await LoadWaylistsByClient();
+            await LoadTopDrivers();
+            await LoadClientStats();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка загрузки запросов: {ex.Message}";
+        }
+    }
+
+    private async Task LoadExperiencedDrivers()
+    {
+        errorMessage = null;
+        try
+        {
+            const string gql = "query($minExperience: Int!) { experiencedDrivers(minExperience: $minExperience) { driverId fullName licenseNumber experience } }";
+            experiencedDrivers = await Query.ExceuteQueryReturnListAsyn<Driver>("experiencedDrivers", gql, new { minExperience });
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка запроса водителей: {ex.Message}";
+        }
+    }
+
+    private async Task LoadVehiclesFromYear()
+    {
+        errorMessage = null;
+        try
+        {
+            const string gql = "query($minYear: Int!) { vehiclesFromYear(minYear: $minYear) { vehicleId model number year fuel100Km } }";
+            vehiclesFromYear = await Query.ExceuteQueryReturnListAsyn<Vehicle>("vehiclesFromYear", gql, new { minYear });
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка запроса автомобилей: {ex.Message}";
+        }
+    }
+
+    private async Task LoadWaylistsByClient()
+    {
+        errorMessage = null;
+        if (selectedClientId == 0) return;
+        try
+        {
+            const string gql = @"
+                query($clientId: Int!) {
+                  waylistsByClient(clientId: $clientId) {
+                    waylistId
+                    date
+                    driverId
+                    vehicleId
+                    startMileage
+                    endMileage
+                    fuelUsed
+                    driver { fullName }
+                    vehicle { model number }
+                  }
+                }";
+            clientWaylists = await Query.ExceuteQueryReturnListAsyn<Waylist>("waylistsByClient", gql, new { clientId = selectedClientId });
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка запроса путевых листов клиента: {ex.Message}";
+        }
+    }
+
+    private async Task LoadTopDrivers()
+    {
+        errorMessage = null;
+        try
+        {
+            const string gql = "query { topDriversByMileage { driverId fullName tripsCount totalMileage totalFuel } }";
+            topDrivers = await Query.ExceuteQueryReturnListAsyn<DriverMileageStat>("topDriversByMileage", gql);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка рейтинга водителей: {ex.Message}";
+        }
+    }
+
+    private async Task LoadClientStats()
+    {
+        errorMessage = null;
+        try
+        {
+            const string gql = "query { clientSummaryStats { clientId name tripsCount totalMileage totalFuel } }";
+            clientStats = await Query.ExceuteQueryReturnListAsyn<ClientSummaryStat>("clientSummaryStats", gql);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка статистики клиентов: {ex.Message}";
+        }
+    }
+}

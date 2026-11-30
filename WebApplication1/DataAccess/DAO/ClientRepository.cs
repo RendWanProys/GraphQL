@@ -15,9 +15,9 @@ namespace Transport.DataAccess.DAO
             .Include(c => c.Waylists)
             .ToList();
 
-        public Client GetById(int id) => _context.Clients
+        public Client? GetById(int id) => _context.Clients
             .Include(c => c.Waylists)
-            .FirstOrDefault(c => c.ClientId == id)!;
+            .FirstOrDefault(c => c.ClientId == id);
 
         public async Task<Client> Create(Client client)
         {
@@ -26,10 +26,10 @@ namespace Transport.DataAccess.DAO
             return client;
         }
 
-        public async Task<Client> Edit(Client client)
+        public async Task<Client?> Edit(Client client)
         {
             var existing = await _context.Clients.FindAsync(client.ClientId);
-            if (existing == null) return null!;
+            if (existing == null) return null;
 
             existing.Name = client.Name;
             existing.Phone = client.Phone;
@@ -40,14 +40,27 @@ namespace Transport.DataAccess.DAO
             return existing;
         }
 
-        public async Task<Client> Delete(int id)
+        public async Task<Client?> Delete(int id)
         {
             var client = await _context.Clients.FindAsync(id);
-            if (client == null) return null!;
+            if (client == null) return null;
 
             _context.Clients.Remove(client);
             await _context.SaveChangesAsync();
             return client;
         }
+
+        public List<ClientSummaryStat> GetClientSummaryStats() => _context.Clients
+            .Select(c => new ClientSummaryStat
+            {
+                ClientId = c.ClientId,
+                Name = c.Name,
+                TripsCount = c.Waylists.Count,
+                TotalMileage = c.Waylists.Sum(w => w.EndMileage - w.StartMileage),
+                TotalFuel = c.Waylists.Sum(w => w.FuelUsed)
+            })
+            .ToList()
+            .OrderByDescending(s => s.TotalMileage)
+            .ToList();
     }
 }

@@ -1,0 +1,205 @@
+@page "/clients"
+
+<PageTitle>Клиенты</PageTitle>
+
+<h3>Клиенты</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+@if (!string.IsNullOrEmpty(statusMessage))
+{
+    <div class="alert alert-success">@statusMessage</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">@(editingId.HasValue ? $"Редактирование клиента #{editingId}" : "Добавить клиента")</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Имя / Название</label>
+                <input type="text" class="form-control" @bind="formName" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Телефон</label>
+                <input type="text" class="form-control" @bind="formPhone" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-control" @bind="formEmail" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-2">
+                <button class="btn btn-success" @onclick="SaveClient">@(editingId.HasValue ? "Сохранить" : "Добавить")</button>
+                @if (editingId.HasValue)
+                {
+                    <button class="btn btn-secondary" @onclick="CancelEdit">Отмена</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Название / Имя</th>
+                    <th>Телефон</th>
+                    <th>Email</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in clients)
+                {
+                    <tr>
+                        <td>@c.ClientId</td>
+                        <td>@c.Name</td>
+                        <td>@c.Phone</td>
+                        <td>@c.Email</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => StartEdit(c)">Изменить</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteClient(c.ClientId)">Удалить</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<Client> clients = new();
+    private string formName = string.Empty;
+    private string? formPhone;
+    private string? formEmail;
+    private int? editingId;
+
+    private bool isLoading = true;
+    private string? errorMessage;
+    private string? statusMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadClients();
+    }
+
+    private async Task LoadClients()
+    {
+        isLoading = true;
+        errorMessage = null;
+        try
+        {
+            clients = await Query.ExceuteQueryReturnListAsyn<Client>(
+                "allClients",
+                "query { allClients { clientId name phone email } }");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка загрузки клиентов: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SaveClient()
+    {
+        errorMessage = null;
+        statusMessage = null;
+        if (string.IsNullOrWhiteSpace(formName))
+        {
+            errorMessage = "Укажите имя клиента.";
+            return;
+        }
+
+        try
+        {
+            if (editingId.HasValue)
+            {
+                const string gql = @"
+                    mutation($clientId: Int!, $name: String!, $phone: String, $email: String) {
+                      editClient(clientId: $clientId, name: $name, phone: $phone, email: $email) {
+                        clientId
+                      }
+                    }";
+                await Mutation.ExceuteMutationAsyn<Client>("editClient", gql, new
+                {
+                    clientId = editingId.Value,
+                    name = formName,
+                    phone = formPhone,
+                    email = formEmail
+                });
+                statusMessage = "Данные клиента обновлены.";
+                editingId = null;
+            }
+            else
+            {
+                const string gql = @"
+                    mutation($name: String!, $phone: String, $email: String) {
+                      createClient(name: $name, phone: $phone, email: $email) {
+                        clientId
+                      }
+                    }";
+                await Mutation.ExceuteMutationAsyn<Client>("createClient", gql, new
+                {
+                    name = formName,
+                    phone = formPhone,
+                    email = formEmail
+                });
+                statusMessage = "Клиент добавлен.";
+            }
+
+            formName = string.Empty;
+            formPhone = null;
+            formEmail = null;
+            await LoadClients();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка сохранения: {ex.Message}";
+        }
+    }
+
+    private void StartEdit(Client c)
+    {
+        editingId = c.ClientId;
+        formName = c.Name;
+        formPhone = c.Phone;
+        formEmail = c.Email;
+    }
+
+    private void CancelEdit()
+    {
+        editingId = null;
+        formName = string.Empty;
+        formPhone = null;
+        formEmail = null;
+    }
+
+    private async Task DeleteClient(int id)
+    {
+        errorMessage = null;
+        statusMessage = null;
+        try
+        {
+            const string gql = "mutation($id: Int!) { deleteClient(id: $id) { clientId } }";
+            await Mutation.ExceuteMutationAsyn<Client>("deleteClient", gql, new { id });
+            statusMessage = $"Клиент #{id} удалён.";
+            await LoadClients();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка удаления: {ex.Message}";
+        }
+    }
+}

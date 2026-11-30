@@ -6,8 +6,9 @@ namespace Transport.DataAccess.Data
 {
     public class Mutation
     {
-        // === DRIVER ===
-        public async Task<Driver> CreateDriver([Service] DriverRepository repo, [Service] ITopicEventSender sender,
+        public async Task<Driver> CreateDriver(
+            [Service] DriverRepository repo, 
+            [Service] ITopicEventSender sender,
             string fullName, string licenseNumber, DateTime hireDate, int experience)
         {
             var driver = new Driver { FullName = fullName, LicenseNumber = licenseNumber, HireDate = hireDate, Experience = experience };
@@ -16,22 +17,30 @@ namespace Transport.DataAccess.Data
             return created;
         }
 
-        public async Task<Driver> EditDriver([Service] DriverRepository repo, [Service] ITopicEventSender sender,
+        public async Task<Driver?> EditDriver(
+            [Service] DriverRepository repo, 
+            [Service] ITopicEventSender sender,
             int driverId, string fullName, string licenseNumber, DateTime hireDate, int experience)
         {
             var driver = new Driver { DriverId = driverId, FullName = fullName, LicenseNumber = licenseNumber, HireDate = hireDate, Experience = experience };
             var updated = await repo.Edit(driver);
-            await sender.SendAsync("DriverCreated", updated); // Можно переименовать в "DriverUpdated"
+            if (updated != null)
+            {
+                await sender.SendAsync("DriverCreated", updated);
+            }
             return updated;
         }
 
-        public async Task<Driver> DeleteDriver([Service] DriverRepository repo, [Service] ITopicEventSender sender, int id)
+        public async Task<Driver?> DeleteDriver(
+            [Service] DriverRepository repo, 
+            [Service] ITopicEventSender sender, int id)
         {
             return await repo.Delete(id);
         }
 
-        // === VEHICLE ===
-        public async Task<Vehicle> CreateVehicle([Service] VehicleRepository repo, [Service] ITopicEventSender sender,
+        public async Task<Vehicle> CreateVehicle(
+            [Service] VehicleRepository repo, 
+            [Service] ITopicEventSender sender,
             string model, string number, int year, double fuel100Km)
         {
             var vehicle = new Vehicle { Model = model, Number = number, Year = year, Fuel100Km = fuel100Km };
@@ -40,20 +49,24 @@ namespace Transport.DataAccess.Data
             return created;
         }
 
-        public async Task<Vehicle> EditVehicle([Service] VehicleRepository repo, [Service] ITopicEventSender sender,
+        public async Task<Vehicle?> EditVehicle(
+            [Service] VehicleRepository repo, 
+            [Service] ITopicEventSender sender,
             int vehicleId, string model, string number, int year, double fuel100Km)
         {
             var vehicle = new Vehicle { VehicleId = vehicleId, Model = model, Number = number, Year = year, Fuel100Km = fuel100Km };
             return await repo.Edit(vehicle);
         }
 
-        public async Task<Vehicle> DeleteVehicle([Service] VehicleRepository repo, int id)
+        public async Task<Vehicle?> DeleteVehicle(
+            [Service] VehicleRepository repo, int id)
         {
             return await repo.Delete(id);
         }
 
-        // === CLIENT ===
-        public async Task<Client> CreateClient([Service] ClientRepository repo, [Service] ITopicEventSender sender,
+        public async Task<Client> CreateClient(
+            [Service] ClientRepository repo, 
+            [Service] ITopicEventSender sender,
             string name, string? phone, string? email)
         {
             var client = new Client { Name = name, Phone = phone, Email = email };
@@ -62,20 +75,24 @@ namespace Transport.DataAccess.Data
             return created;
         }
 
-        public async Task<Client> EditClient([Service] ClientRepository repo, [Service] ITopicEventSender sender,
+        public async Task<Client?> EditClient(
+            [Service] ClientRepository repo, 
+            [Service] ITopicEventSender sender,
             int clientId, string name, string? phone, string? email)
         {
             var client = new Client { ClientId = clientId, Name = name, Phone = phone, Email = email };
             return await repo.Edit(client);
         }
 
-        public async Task<Client> DeleteClient([Service] ClientRepository repo, int id)
+        public async Task<Client?> DeleteClient(
+            [Service] ClientRepository repo, int id)
         {
             return await repo.Delete(id);
         }
 
-        // === WAYLIST ===
-        public async Task<Waylist> CreateWaylist([Service] WaylistRepository repo, [Service] ITopicEventSender sender,
+        public async Task<Waylist> CreateWaylist(
+            [Service] WaylistRepository repo, 
+            [Service] ITopicEventSender sender,
             DateTime date, int driverId, int vehicleId, int clientId, double startMileage, double endMileage, double fuelUsed)
         {
             var waylist = new Waylist
@@ -93,7 +110,9 @@ namespace Transport.DataAccess.Data
             return created;
         }
 
-        public async Task<Waylist> EditWaylist([Service] WaylistRepository repo, [Service] ITopicEventSender sender,
+        public async Task<Waylist?> EditWaylist(
+            [Service] WaylistRepository repo, 
+            [Service] ITopicEventSender sender,
             int waylistId, DateTime date, int driverId, int vehicleId, int clientId, double startMileage, double endMileage, double fuelUsed)
         {
             var waylist = new Waylist
@@ -110,31 +129,36 @@ namespace Transport.DataAccess.Data
             return await repo.Edit(waylist);
         }
 
-        public async Task<Waylist> DeleteWaylist([Service] WaylistRepository repo, int id)
+        public async Task<Waylist?> DeleteWaylist(
+            [Service] WaylistRepository repo, int id)
         {
             return await repo.Delete(id);
         }
 
-        // === WORKLOG ===
-        public async Task<WorkLog> CreateWorkLog([Service] WorkLogRepository repo, [Service] ITopicEventSender sender,
+        public async Task<WorkLog> CreateWorkLog(
+            [Service] WorkLogRepository repo, 
+            [Service] ITopicEventSender sender,
             int driverId, DateTime workDate, double hoursWorked)
         {
             var log = new WorkLog { DriverId = driverId, WorkDate = workDate, HoursWorked = hoursWorked };
             return await repo.Create(log);
         }
 
-        public async Task<WorkLog> EditWorkLog([Service] WorkLogRepository repo, [Service] ITopicEventSender sender,
+        public async Task<WorkLog?> EditWorkLog(
+            [Service] WorkLogRepository repo, 
+            [Service] ITopicEventSender sender,
             int workLogId, int driverId, DateTime workDate, double hoursWorked)
         {
             var log = new WorkLog { WorkLogId = workLogId, DriverId = driverId, WorkDate = workDate, HoursWorked = hoursWorked };
             return await repo.Edit(log);
         }
 
-        public async Task<WorkLog> DeleteWorkLog([Service] WorkLogRepository repo, int id)
+        public async Task<WorkLog?> DeleteWorkLog(
+            [Service] WorkLogRepository repo, int id)
         {
             return await repo.Delete(id);
         }
-        public async Task<Waylist> CreateWaylist(
+        public async Task<Waylist> CreateWaylistDraft(
         [Service] WaylistRepository repo,
         [Service] ITopicEventSender eventSender,
         int driverId, int vehicleId, int clientId,

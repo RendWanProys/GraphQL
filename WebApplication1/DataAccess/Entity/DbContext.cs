@@ -7,7 +7,7 @@ namespace Transport.DataAccess.Entity
         public TransportDbContext(DbContextOptions<TransportDbContext> options)
             : base(options)
         {
-            Database.EnsureCreated();
+            //Database.EnsureCreated();
         }
 
         public DbSet<Vehicle> Vehicles => Set<Vehicle>();

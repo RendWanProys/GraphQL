@@ -21,7 +21,6 @@ namespace Transport.DataAccess.Entity
         public double StartMileage { get; set; }
         public double EndMileage { get; set; }
 
-        // можно хранить, можно считать — оставим для истории
         public double FuelUsed { get; set; }
     }
 }
