@@ -12,10 +12,8 @@ namespace Transport.DataAccess.Data
             if (!db.Clients.Any())
             {
                 var rnd = new Random();
-                // Безопасная генерация случайной даты в прошлом
                 DateTime RandomPastDate() => DateTime.Now.AddDays(-rnd.Next(30, 365));
 
-                // 1. Клиенты
                 var clients = new List<Client>();
                 for (int i = 0; i < 5; i++)
                 {
@@ -28,7 +26,6 @@ namespace Transport.DataAccess.Data
                 }
                 db.Clients.AddRange(clients);
 
-                // 2. Водители
                 var drivers = new List<Driver>();
                 for (int i = 0; i < 5; i++)
                 {
@@ -42,7 +39,6 @@ namespace Transport.DataAccess.Data
                 }
                 db.Drivers.AddRange(drivers);
 
-                // 3. Автомобили
                 string[] models = { "KAMAZ-5490", "MAN TGX", "Volvo FH", "DAF XF", "Scania R" };
                 var vehicles = new List<Vehicle>();
                 for (int i = 0; i < 5; i++)
@@ -56,9 +52,8 @@ namespace Transport.DataAccess.Data
                     });
                 }
                 db.Vehicles.AddRange(vehicles);
-                db.SaveChanges(); // Фиксируем ID для связей
+                db.SaveChanges();
 
-                // 4. Путевые листы
                 var waylists = new List<Waylist>();
                 for (int i = 0; i < 10; i++)
                 {
@@ -79,7 +74,6 @@ namespace Transport.DataAccess.Data
                 }
                 db.Waylists.AddRange(waylists);
 
-                // 5. WorkLog
                 var workLogs = new List<WorkLog>();
                 for (int i = 0; i < 10; i++)
                 {

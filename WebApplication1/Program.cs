@@ -7,10 +7,7 @@ using GraphQLAPI.DataAccess.Data;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<TransportDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
-
-//builder.Services.AddDbContext<TransportDbContext>(options =>
-//options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 
 builder.Services.AddScoped<ClientRepository>();
@@ -37,7 +34,10 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseRouting();              
 app.UseCors("AllowAll");       
 app.UseWebSockets();

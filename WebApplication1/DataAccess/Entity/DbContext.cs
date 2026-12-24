@@ -7,7 +7,6 @@ namespace Transport.DataAccess.Entity
         public TransportDbContext(DbContextOptions<TransportDbContext> options)
             : base(options)
         {
-            //Database.EnsureCreated();
         }
 
         public DbSet<Vehicle> Vehicles => Set<Vehicle>();
@@ -17,5 +16,3 @@ namespace Transport.DataAccess.Entity
         public DbSet<WorkLog> WorkLogs => Set<WorkLog>();
     }
 }
-
-//Data Source = TeacherPC; Initial Catalog = TransportDB; User ID = user4; Password = user4; Encrypt = False
